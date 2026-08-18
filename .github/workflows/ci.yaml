@@ -1,7 +1,4 @@
-name: CI - Build, Test y SAST
-
-# Skeleton para Backstage. Las {{ }} de GitHub Actions
-# se preservan con raw para que el scaffolder no las interprete.
+name: CI - Build, Test, SAST y SonarCloud
 
 on:
   push:
@@ -11,25 +8,19 @@ on:
 
 permissions:
   contents: read
-  security-events: write   # necesario para subir resultados SAST (SARIF)
+  security-events: write
 
 jobs:
-  # ---------------------------------------------------------------
-  # 1) Build + pruebas  (sin lock file: usa npm install, no npm ci)
-  # ---------------------------------------------------------------
   build-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22          # 20 quedó deprecado en los runners
-      - run: npm install            # npm ci requiere package-lock.json
+          node-version: 22
+      - run: npm install
       - run: npm test
 
-  # ---------------------------------------------------------------
-  # 2) SAST con Semgrep -> resultados en la pestaña Security
-  # ---------------------------------------------------------------
   sast-semgrep:
     runs-on: ubuntu-latest
     container:
@@ -38,16 +29,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ejecutar Semgrep SAST
         run: semgrep scan --config=p/default --config=p/owasp-top-ten --sarif --output=semgrep.sarif || true
-      - name: Publicar SARIF en GitHub Security
+      - name: Publicar SARIF
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: semgrep.sarif
 
-
-# ---------------------------------------------------------------
-# NOTA: las etapas de SonarQube, Trivy y deploy a Kubernetes
-# requieren secrets (SONAR_TOKEN, DIGITALOCEAN_ACCESS_TOKEN).
-# El pipeline completo está documentado en la GUIA-DEMO.md.
-# Este workflow "lean" corre en verde sin configuración extra,
-# ideal para la demo en vivo.
-# ---------------------------------------------------------------
+  sonarcloud:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
