@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: open-market
+  description: proyecto definido
+  annotations:
+    # --- GitHub ---
+    github.com/project-slug: oarcia/open-market
+
+    # --- SonarQube (tarjeta de calidad/SAST en la página del componente) ---
+    # Formato: <instancia>/<projectKey>. "default" es la instancia de app-config.
+    sonarqube.org/project-key: default/oarcia_open-market
+
+    # --- Kubernetes (tarjeta de estado de pods) ---
+    backstage.io/kubernetes-id: open-market
+    backstage.io/kubernetes-namespace: demo-cncf
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/guests
